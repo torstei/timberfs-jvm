@@ -54,6 +54,7 @@
     <modules>
         <module>core</module>
         <module>scribe</module>
+        <module>scribe-scala3</module>
     </modules>
 
     <properties>
@@ -62,10 +63,14 @@
 
         <scala.binary.version>2.13</scala.binary.version>
         <scala.version>2.13.16</scala.version>
+        <!-- Scala 3 LTS: build the library on the LTS line so 3.3+ consumers
+             can read its TASTY; a newer minor would lock LTS consumers out. -->
+        <scala3.version>3.3.4</scala3.version>
         <scribe.version>3.19.0</scribe.version>
 
         <junit.version>5.11.4</junit.version>
         <scala-maven-plugin.version>4.9.2</scala-maven-plugin.version>
+        <build-helper-plugin.version>3.6.0</build-helper-plugin.version>
         <surefire.version>3.5.2</surefire.version>
 
         <!-- Release/publishing plugins (activated by the `release` profile) -->
@@ -99,6 +104,16 @@
                 <artifactId>scribe_${scala.binary.version}</artifactId>
                 <version>${scribe.version}</version>
             </dependency>
+            <dependency>
+                <groupId>org.scala-lang</groupId>
+                <artifactId>scala3-library_3</artifactId>
+                <version>${scala3.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.outr</groupId>
+                <artifactId>scribe_3</artifactId>
+                <version>${scribe.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -114,6 +129,11 @@
                     <groupId>net.alchim31.maven</groupId>
                     <artifactId>scala-maven-plugin</artifactId>
                     <version>${scala-maven-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>build-helper-maven-plugin</artifactId>
+                    <version>${build-helper-plugin.version}</version>
                 </plugin>
             </plugins>
         </pluginManagement>
