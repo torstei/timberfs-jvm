@@ -1,0 +1,20 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      # The real-timberfs integration tests auto-skip when the binary is not on
+      # PATH (assumeTrue), so `verify` runs the framing + adapter tests here.
+      - run: mvn -B verify

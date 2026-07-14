@@ -1,0 +1,14 @@
+target/
+*.class
+*.log
+*.timber
+# IDE
+.idea/
+*.iml
+.vscode/
+.metals/
+.bloop/
+.bsp/
+# scratch backing stores from local runs
+backing/
+/run-timberfs-local/
