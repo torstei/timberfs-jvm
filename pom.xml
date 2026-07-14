@@ -192,8 +192,9 @@
                         <extensions>true</extensions>
                         <configuration>
                             <publishingServerId>central</publishingServerId>
-                            <!-- Set to false to gate the release in the Portal UI instead. -->
-                            <autoPublish>true</autoPublish>
+                            <!-- false: upload + validate, then wait for a manual Publish in the
+                                 Central Portal. Set to true to auto-publish on a green tag. -->
+                            <autoPublish>false</autoPublish>
                             <waitUntil>validated</waitUntil>
                         </configuration>
                     </plugin>
