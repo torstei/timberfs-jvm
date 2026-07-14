@@ -101,20 +101,32 @@
     </build>
 
     <profiles>
-        <!-- Central requires a -javadoc.jar per artifact; scaladoc satisfies it. -->
+        <!--
+          Central requires a -javadoc.jar per artifact. scala-maven-plugin's
+          doc-jar emits -doc-title/-doc-format options that Scala 3's scaladoc
+          rejects (the 2.13 tool accepts them), so attach an empty javadoc jar
+          here — Central checks the jar is present, not its contents.
+        -->
         <profile>
             <id>release</id>
             <build>
                 <plugins>
                     <plugin>
-                        <groupId>net.alchim31.maven</groupId>
-                        <artifactId>scala-maven-plugin</artifactId>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-jar-plugin</artifactId>
+                        <version>${maven-jar-plugin.version}</version>
                         <executions>
                             <execution>
-                                <id>attach-scaladocs</id>
+                                <id>empty-javadoc-jar</id>
+                                <phase>package</phase>
                                 <goals>
-                                    <goal>doc-jar</goal>
+                                    <goal>jar</goal>
                                 </goals>
+                                <configuration>
+                                    <classifier>javadoc</classifier>
+                                    <classesDirectory>${project.build.directory}/empty-javadoc</classesDirectory>
+                                    <forceCreation>true</forceCreation>
+                                </configuration>
                             </execution>
                         </executions>
                     </plugin>
