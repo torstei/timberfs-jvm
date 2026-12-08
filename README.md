@@ -154,7 +154,7 @@ that proxies Central.
 
 ## Status
 
-Experimental scaffold. Working and validated against `timberfs 0.8.0`:
+Experimental scaffold. Working and validated against `timberfs 0.37.0`:
 - core framing + transports + async/fallback, with unit + real-binary integration tests
 - scribe `Writer` adapter
 
