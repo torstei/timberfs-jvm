@@ -86,6 +86,7 @@ Overflow and outages divert to a `FallbackSink`:
 | Transport | Model | Notes |
 | --- | --- | --- |
 | `FifoTransport` | supervised FIFO | Flagship. Pair with the `timberfs-log@` systemd units (see `contrib/`); survives consumer restarts. Opens `O_RDWR` by default so it never blocks on open or EPIPEs mid-stream. |
+| `UnixSocketTransport` | socket intake | Connects to `timberfs socket-intake` at `/run/timberfs/intake.sock`. The store is the one the systemd unit's grant names; `channel(...)` picks a section of the grant. |
 | `SubprocessTransport` | spawned child | Self-contained; `timberfs append --records` as a child process. No systemd wiring; per-JVM lifecycle. |
 | `OutputStreamTransport` | fixed stream | `System.out` for shell pipes, or tests. |
 
@@ -99,6 +100,23 @@ version:
 sudo systemctl enable --now timberfs-log@app.socket
 # point the app's writer at /run/timberfs/app.pipe
 ```
+
+## Socket intake and channels
+
+`timberfs socket-intake` writes each connection to a store its unit's grant
+(`/etc/timberfs/socket.d/unit/<unit>.conf`) names, so the JVM must run as a
+systemd unit with a grant. A grant with `[sections]` offers channels, each its
+own store; a stream names one in its `stream-start`. A writer is one connection
+with one channel, so give each logger that needs its own store its own writer:
+
+```scala
+val main   = TimberfsWriter.socket()          // the grant's preamble store
+val reject = TimberfsWriter.socket("reject")  // the [reject] section's store
+```
+
+Channel names are letters, digits, `-` and `_`. A channel the grant does not
+list is refused unless the grant names a `FALLBACK=` section. With
+`AsyncAppender` directly, use `builder(new UnixSocketTransport()).channel("reject")`.
 
 ## Wiring it into an application
 

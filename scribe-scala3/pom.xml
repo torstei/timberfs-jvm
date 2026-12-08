@@ -68,6 +68,7 @@
                         <configuration>
                             <sources>
                                 <source>${project.basedir}/../scribe/src/test/scala</source>
+                                <source>${project.basedir}/../core/src/testkit/java</source>
                             </sources>
                         </configuration>
                     </execution>

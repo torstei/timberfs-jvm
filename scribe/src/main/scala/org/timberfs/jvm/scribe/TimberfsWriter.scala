@@ -1,6 +1,6 @@
 package org.timberfs.jvm.scribe
 
-import org.timberfs.jvm.{AsyncAppender, FallbackSink, FifoTransport, SubprocessTransport}
+import org.timberfs.jvm.{AsyncAppender, CountingFallback, FallbackSink, FifoTransport, SubprocessTransport, UnixSocketTransport}
 import scribe.LogRecord
 import scribe.output.LogOutput
 import scribe.output.format.OutputFormat
@@ -62,6 +62,32 @@ object TimberfsWriter {
   def subprocess(dest: String, fallback: FallbackSink, extraArgs: String*): TimberfsWriter =
     new TimberfsWriter(
       AsyncAppender.builder(SubprocessTransport.appendRecords(dest, extraArgs: _*))
+        .fallback(fallback)
+        .build()
+    )
+
+  /**
+   * Socket intake: connect to `timberfs socket-intake` at
+   * `/run/timberfs/intake.sock`. The store is the one the running unit's grant
+   * names, so the JVM must run as a systemd unit with a grant.
+   */
+  def socket(): TimberfsWriter = socket(UnixSocketTransport.DEFAULT_PATH, None, new CountingFallback())
+
+  /**
+   * Socket intake, writing `channel`: a section of the unit's grant, so one
+   * service can log to several stores. Give each logger that needs its own
+   * store its own writer: a writer is one connection, with one channel.
+   */
+  def socket(channel: String): TimberfsWriter =
+    socket(UnixSocketTransport.DEFAULT_PATH, Some(channel), new CountingFallback())
+
+  def socket(channel: String, fallback: FallbackSink): TimberfsWriter =
+    socket(UnixSocketTransport.DEFAULT_PATH, Some(channel), fallback)
+
+  def socket(path: Path, channel: Option[String], fallback: FallbackSink): TimberfsWriter =
+    new TimberfsWriter(
+      AsyncAppender.builder(new UnixSocketTransport(path))
+        .channel(channel.orNull)
         .fallback(fallback)
         .build()
     )
