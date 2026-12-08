@@ -12,7 +12,7 @@ jobs:
       # Pinned so the wire-format integration tests are deterministic. Bump to
       # re-baseline against a newer timberfs (a matrix incl. latest would be
       # nicer but needs containers — not worth it yet).
-      TIMBERFS_VERSION: "0.8.1"
+      TIMBERFS_VERSION: "0.37.0"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
