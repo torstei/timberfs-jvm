@@ -4,6 +4,8 @@ import static java.nio.charset.StandardCharsets.US_ASCII;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
@@ -25,6 +27,29 @@ class RecordFramingTest {
         // between RS and the terminating NUL: "stream-start" US "v=1"
         String body = new String(s, 1, s.length - 2, US_ASCII);
         assertEquals(List.of("stream-start", "v=1"), splitUs(body));
+    }
+
+    @Test
+    void streamStartNamesTheChannel() {
+        byte[] s = RecordFraming.streamStart("reject_2-b");
+        assertEquals(RS, s[0]);
+        assertEquals(NUL, s[s.length - 1]);
+        String body = new String(s, 1, s.length - 2, US_ASCII);
+        assertEquals(List.of("stream-start", "v=1", "channel=reject_2-b"), splitUs(body));
+    }
+
+    @Test
+    void streamStartWithoutChannelIsThePlainOne() {
+        assertSame(RecordFraming.STREAM_START, RecordFraming.streamStart(null));
+    }
+
+    @Test
+    void channelNamesTheIntakeRefusesAreRejected() {
+        for (String bad : List.of("", "a b", "a=b", "a/b", "kanal-ø", "a\u001Fb")) {
+            assertThrows(IllegalArgumentException.class, () -> RecordFraming.streamStart(bad), bad);
+            assertThrows(IllegalArgumentException.class,
+                    () -> AsyncAppender.builder(new OutputStreamTransport(null)).channel(bad), bad);
+        }
     }
 
     @Test

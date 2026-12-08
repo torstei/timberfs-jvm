@@ -43,7 +43,14 @@ public final class AsyncAppender implements AutoCloseable {
         }
     }
 
+    /**
+     * Queued by {@link #close()} to wake the drain thread. Interrupting it
+     * instead would close an interruptible channel mid-write.
+     */
+    private static final Entry WAKE = new Entry(null, 0);
+
     private final Transport transport;
+    private final byte[] streamStart;
     private final FallbackSink fallback;
     private final BlockingQueue<Entry> queue;
     private final long flushIntervalMs;
@@ -65,6 +72,7 @@ public final class AsyncAppender implements AutoCloseable {
 
     private AsyncAppender(Builder b) {
         this.transport = b.transport;
+        this.streamStart = RecordFraming.streamStart(b.channel);
         this.fallback = b.fallback;
         this.queue = new ArrayBlockingQueue<>(b.queueCapacity);
         this.flushIntervalMs = b.flushIntervalMs;
@@ -113,6 +121,9 @@ public final class AsyncAppender implements AutoCloseable {
             } catch (InterruptedException ie) {
                 continue;
             }
+            if (e == WAKE) {
+                continue;
+            }
             if (e == null) {
                 // Idle tick: try to recover while there is nothing to write.
                 if (!healthy) {
@@ -141,7 +152,7 @@ public final class AsyncAppender implements AutoCloseable {
         }
         try {
             if (!started) {
-                transport.out().write(RecordFraming.STREAM_START);
+                transport.out().write(streamStart);
                 started = true;
             }
             transport.out().write(RecordFraming.entry(e.payload, e.ts));
@@ -186,7 +197,7 @@ public final class AsyncAppender implements AutoCloseable {
             return; // idempotent: dispose() + shutdown hook must not double-run
         }
         running = false;
-        drainThread.interrupt();
+        queue.offer(WAKE); // a full queue keeps the drain thread busy anyway
         try {
             drainThread.join(TimeUnit.SECONDS.toMillis(10));
         } catch (InterruptedException ie) {
@@ -212,6 +223,7 @@ public final class AsyncAppender implements AutoCloseable {
     /** Fluent construction with sensible defaults. */
     public static final class Builder {
         private final Transport transport;
+        private String channel;
         private FallbackSink fallback = new CountingFallback();
         private int queueCapacity = 8192;
         private long flushIntervalMs = 1000;
@@ -222,6 +234,20 @@ public final class AsyncAppender implements AutoCloseable {
 
         private Builder(Transport transport) {
             this.transport = transport;
+        }
+
+        /**
+         * Name a channel in {@code stream-start}, re-sent on every reconnect.
+         * {@code timberfs socket-intake} writes the stream to that section of
+         * the unit's grant; other readers ignore it. One appender is one
+         * connection, so it has one channel: use an appender per channel.
+         *
+         * @param channel letters, digits, {@code -} and {@code _}, or
+         *                {@code null} for the grant's default store
+         */
+        public Builder channel(String channel) {
+            this.channel = channel == null ? null : RecordFraming.requireValidChannel(channel);
+            return this;
         }
 
         public Builder fallback(FallbackSink fallback) {

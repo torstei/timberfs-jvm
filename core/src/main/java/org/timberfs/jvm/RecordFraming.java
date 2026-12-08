@@ -2,6 +2,7 @@ package org.timberfs.jvm;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.regex.Pattern;
 
 /**
  * Encoder for the timberfs-records(5) wire format — the stream consumed by
@@ -15,7 +16,7 @@ import java.nio.charset.StandardCharsets;
  * {@code len}, so it may contain any byte including NUL, RS or US).
  *
  * <pre>
- *   RS "stream-start" US "v=1"                                    NUL
+ *   RS "stream-start" US "v=1" [US "channel=NAME"]                NUL
  *   RS "entry" US "len=N" US "ts=T" US "wf=T" US "wl=T"           NUL  &lt;N payload bytes&gt;  NUL
  *   RS "stream-end"                                               NUL
  * </pre>
@@ -48,8 +49,35 @@ public final class RecordFraming {
     /** Wire version this encoder speaks; must match the sink ({@code v=1}). */
     public static final int VERSION = 1;
 
+    private static final Pattern CHANNEL = Pattern.compile("[A-Za-z0-9_-]+");
+
     /** {@code stream-start} record. Emit once, before any entry. */
     public static final byte[] STREAM_START = header("stream-start", "v=" + VERSION);
+
+    /**
+     * {@code stream-start} naming a channel: which of the connecting unit's
+     * stores {@code timberfs socket-intake} writes, one section of the unit's
+     * grant. Other readers ignore the key.
+     *
+     * @param channel letters, digits, {@code -} and {@code _}; {@code null}
+     *                gives the plain {@link #STREAM_START}
+     * @throws IllegalArgumentException if the name has any other character
+     */
+    public static byte[] streamStart(String channel) {
+        if (channel == null) {
+            return STREAM_START;
+        }
+        return header("stream-start", "v=" + VERSION, "channel=" + requireValidChannel(channel));
+    }
+
+    /** Returns {@code channel} if the socket intake would accept it as a channel name. */
+    public static String requireValidChannel(String channel) {
+        if (channel == null || !CHANNEL.matcher(channel).matches()) {
+            throw new IllegalArgumentException(
+                    "channel names are letters, digits, '-' and '_': " + channel);
+        }
+        return channel;
+    }
 
     /**
      * {@code stream-end} record. Emit once, on clean shutdown: its arrival is
